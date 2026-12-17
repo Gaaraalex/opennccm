@@ -58,7 +58,10 @@ check("el U+200B dentro de una fila no la rompe", pt.cnpilot("eth1​   58-C1-7A
       and pt.cnpilot(REAL.replace("UP", "UP​"))[0]["s"] == "up")
 check("acepta la MAC con «:» y en minúsculas", pt.cnpilot("eth1  58:c1:7a:0f:ff:d8  up  100M  full  1500")[0]["sp"] == "100 Mbps")
 check("una línea que no es de la tabla no inventa puertos", pt.cnpilot("% Unknown command: show interface\nE410#") == [])
-check("la orden de puertos del perfil es «show interface»", ports.commands("cambium_cnpilot") == ["show interface"])
+check("puertos: primero «show interface» y después las de «generic»",
+      ports.commands("cambium_cnpilot") == ["show interface"] + ports.GENERIC_FALLBACK)
+lst, has = ports.parse(ports.MARK + "show interfaces status\n" + REAL + "\n", "cambium_cnpilot")
+check("la tabla se lee venga de la orden que venga", has and lst[0]["s"] == "up", (lst, has))
 lst, has = ports.parse(ports.MARK + "show interface\n" + REAL + "\n", "cambium_cnpilot")
 check("ports.parse: eth1 con enlace y con estado de enlace", has and lst[0]["s"] == "up", (lst, has))
 check("otros equipos siguen con el lector genérico", ports.commands("generic") == ports.GENERIC)

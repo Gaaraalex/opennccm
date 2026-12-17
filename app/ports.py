@@ -46,8 +46,9 @@ COMMANDS = {
     "ubiquiti_unifiswitch": ["show interfaces status all", "show port all"],
     "broadcom_icos": ["show interfaces status all", "show port all"],
     "netgear_prosafe": ["show interfaces status all", "show interfaces status"],
-    # Cambium cnPilot: «show interface» da MAC, estado, velocidad, dúplex y MTU de cada puerto (eth1…)
-    "cambium_cnpilot": ["show interface"],
+    # Cambium cnPilot: tabla con MAC, estado, velocidad, dúplex y MTU de cada puerto (eth1…); además de «show interface»
+    # se prueban las mismas que con «generic», que fue como se vio esa tabla en el equipo
+    "cambium_cnpilot": ["show interface"] + GENERIC_FALLBACK,
     **{k: [pt.LINUX_CMD] for k in LINUX},
 }
 # (al final «show ip interface brief»: los routers IOS / IOS-XE, como el CSR1000v o un ISR, no tienen «show interfaces
