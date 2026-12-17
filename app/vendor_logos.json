@@ -939,6 +939,7 @@
     "watchguard_fireware": "watchguard",
     "opengear_linux": "opengear",
     "cloudgenix_ion": "paloalto",
+    "cambium_cnpilot": "other",
     "generic": "other",
     "zte_olt": "zte",
     "zte_olt_titan": "zte"
