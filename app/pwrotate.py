@@ -58,8 +58,7 @@ def problem(pw: str, again: str | None = None) -> str | None:
     if again is not None and pw != again:
         return _("Las dos claves no coinciden.")
     if not ALLOWED.match(pw or ""):
-        return _("La clave debe tener de 12 a 64 caracteres: letras, números y . _ @ % + = * : , - (sin espacios, comillas "
-                 "ni «?», que algunos equipos no aceptan).")
+        return _("La clave debe tener de 12 a 64 caracteres: letras, números y . _ @ % + = * : , - (sin espacios, comillas ni «?», que algunos equipos no aceptan).")  # noqa: E501
     if not (re.search(r"[a-z]", pw) and re.search(r"[A-Z]", pw) and re.search(r"\d", pw)):
         return _("La clave debe tener minúsculas, mayúsculas y números (algunos equipos rechazan las simples).")
     return None
@@ -317,8 +316,8 @@ def _run(job: dict) -> None:
             db.flush()
             for d in db.scalars(select(Device).where(Device.id.in_(ok_ids))):
                 d.credential_id = nc.id
-            result = _f("{0} equipos cambiaron y pasaron a la credencial nueva «{1}»; los otros {2} siguen en «{3}» con la "
-                        "clave anterior.", len(ok_ids), name, len(rest), cred.name)
+            result = _f("{0} equipos cambiaron y pasaron a la credencial nueva «{1}»; los otros {2} siguen en «{3}» con la clave anterior.",  # noqa: E501
+                        len(ok_ids), name, len(rest), cred.name)
             sev = "warning"
         db.commit()
     with _lock:
