@@ -22,7 +22,7 @@ router = APIRouter()
 ST_OK, ST_FAIL, ST_NEVER, ST_NEW = "ok", "fail", "never", "new"
 
 
-def collect(user) -> dict:
+def collect(user, with_ip: bool = False) -> dict:
     """{"rows": [{"name", "platform", "seen", "state", "id"}], "n": {estado: cantidad}, "at"}. Los que faltan primero."""
     scope = device_scope(user)
     types = get_setting("topology_types", "")
@@ -66,7 +66,10 @@ def collect(user) -> dict:
                          "at": d.last_backup_at})
     for r in rows:
         if r["state"] == ST_NEW:
-            r["ip"] = autoadd.best_ip(r.pop("ips"))  # la que se usará para entrar (no se muestra)
+            ip = autoadd.best_ip(r.pop("ips"))  # la que se usará para entrar: solo para el alta, nunca en el informe
+            r["auto"] = bool(ip) and autoadd.guess(r["platform"], r["fam"]) != []
+            if with_ip:
+                r["ip"] = ip
     order = {ST_NEW: 0, ST_FAIL: 1, ST_NEVER: 2, ST_OK: 3}
     rows.sort(key=lambda r: (order[r["state"]], r["name"].lower()))
     n = {k: sum(1 for r in rows if r["state"] == k) for k in order}
@@ -81,8 +84,7 @@ def label(state: str) -> str:
 @router.get("/reports/mapinv")
 def mapinv_page(request: Request):
     user = require(request)
-    return render(request, "mapinv.html", user, m=collect(user), label=label, groups=autoadd.group_choices(),
-                  can_ssh=lambda r: bool(r.get("ip")) and autoadd.guess(r["platform"], r.get("fam", "")) != [])
+    return render(request, "mapinv.html", user, m=collect(user), label=label, groups=autoadd.group_choices())
 
 
 @router.post("/devices/autoadd")
@@ -93,8 +95,8 @@ async def autoadd_start(request: Request):
     toks = set(form.getlist("tok"))
     rows = []
     if toks:
-        for r in collect(user)["rows"]:
-            if r["state"] == ST_NEW and r.get("tok") in toks and r.get("ip"):
+        for r in collect(user, with_ip=True)["rows"]:
+            if r["state"] == ST_NEW and r.get("tok") in toks and r.get("auto"):
                 rows.append({"name": r["name"], "host": r["ip"], "platform": r["platform"], "fam": r.get("fam", "")})
     elif (form.get("host") or "").strip():
         host = form["host"].strip()[:255]

@@ -69,7 +69,7 @@ ROUTES = [
     (r"^/kb/(pending/\d+/dismiss|\d+/(approve|return|archive|restore)|proposals/\d+/(approve|return)|access)$", "kb"),
     (r"^/credentials", "credentials"),
     (r"^/users|^/audit$", "users"),
-    (r"^/devices/(new|import|autoadd(/job|/close)?)$|^/devices/\d+/(edit|delete|retire|reinstate)$|^/groups|^/api/devices$|^/api/mobile/newdevice$"
+    (r"^/devices/(new|import|autoadd)|^/devices/\d+/(edit|delete|retire|reinstate)$|^/groups|^/api/devices$|^/api/mobile/newdevice$"
      r"|^/topology/plan$|^/api/topology/(sites|plan-pos)$", "devices"),
     (r"^/settings|^/system|^/capacity|^/license|^/recolectores$|^/alta-disponibilidad$|^/nodes|^/eol|^/firmware/updates/settings$|^/reports/email$|^/console/access$"
      r"|^/api/mobile/admin$", "settings"),
