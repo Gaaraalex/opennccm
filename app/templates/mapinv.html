@@ -26,7 +26,7 @@
   {% else %}
   <p class="muted sm">{{ _('Escriba la IP de cada uno y use «Agregar»: se abre el alta del equipo con el nombre y la IP. En el PDF cada uno trae un campo para escribir la IP desde la PC.') }}</p>
   {% endif %}
-  <div class="tbl-wrap"><table class="tbl"><thead><tr>{% if can(user, 'devices') %}<th style="width:36px"><span class="sr-only">{{ _('Marcar') }}</span></th>{% endif %}<th>{{ _('Equipo') }}</th><th>{{ _('Modelo o plataforma') }}</th><th>{{ _('Visto desde') }}</th><th>{{ _('IP para agregarlo') }}</th></tr></thead><tbody>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr>{% if can(user, 'devices') %}<th style="width:36px"><span class="vh">{{ _('Marcar') }}</span></th>{% endif %}<th>{{ _('Equipo') }}</th><th>{{ _('Modelo o plataforma') }}</th><th>{{ _('Visto desde') }}</th><th>{{ _('IP para agregarlo') }}</th></tr></thead><tbody>
   {% for r in new %}<tr>{% if can(user, 'devices') %}<td>{% if r.auto %}<input type="checkbox" class="aa-ck" form="aa-form" name="tok" value="{{ r.tok }}" aria-label="{{ _f('Marcar {0}', r.name) }}">{% endif %}</td>{% endif %}
     <td><b>{{ r.name }}</b></td><td class="muted">{{ r.platform or '—' }}</td><td class="sm">{{ r.seen|join(', ') }}</td>
     <td>{% if can(user, 'devices') %}{% if r.auto %}<span class="sm muted">{{ _('Se agrega sola') }}</span> · {% endif %}<form class="row nowrap" method="get" action="/devices/new" style="gap:6px;display:inline-flex"><input type="hidden" name="name" value="{{ r.name if not r.name.startswith(_('Sin nombre')) else '' }}">

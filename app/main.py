@@ -4070,6 +4070,9 @@ app.include_router(mobile_app.router)
 
 app.include_router(security.router)
 app.include_router(console.router)
+from . import pwrotate  # noqa: E402  (cambio de contraseñas en masa)
+
+app.include_router(pwrotate.router)
 from . import assistant, consolecenter  # noqa: E402  (asistente IA; Operar › Consola)
 
 app.include_router(assistant.router)

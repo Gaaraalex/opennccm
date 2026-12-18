@@ -48,3 +48,5 @@ cd "$ROOT"
 "$PY" tests/mikrotik_real.py $PORT "Clave-CHR-2026" "$VER" || { tail -n 40 "$WORK/console.log" || true; exit 1; }
 echo "== Firmware"
 "$PY" tests/mikrotik_fw.py $PORT "Clave-CHR-2026" "$VER" || { tail -n 40 "$WORK/console.log" || true; exit 1; }
+echo "== Cambio de contraseñas y alta automática"
+"$PY" tests/mikrotik_pw.py $PORT "Clave-CHR-2026" "$VER" $PORT2 || { tail -n 40 "$WORK/console.log" || true; exit 1; }
