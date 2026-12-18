@@ -1483,7 +1483,12 @@ un equipo a un grupo: ábralo y pulse <b>asignar grupo</b> (o <b>Editar</b>). Al
 <h3>Cambiar la contraseña en todos los equipos de una credencial</h3>
 <p>En <b>Credenciales</b>, <b>Cambiar en los equipos</b> cambia la clave del usuario de esa credencial en todos los equipos que la
 usan. La página lista los equipos y si su tipo está soportado (MikroTik RouterOS, comprobado en equipos reales; Cisco IOS/IOS-XE,
-Junos y Huawei). Escriba la clave nueva dos veces o use <b>Generar una segura</b>, marque la confirmación y pulse <b>Cambiar</b>.
+Junos y Huawei).</p>
+<div class="tip"><b>Aviso</b>Es una función nueva y no se probó con todos los equipos: en Cisco IOS/IOS-XE, Junos y Huawei solo se
+comprobó con equipos simulados, y cada modelo o versión de firmware puede responder distinto. La pantalla muestra este aviso y
+hay que aceptarlo para poder usarla. Pruébela primero con una credencial de un equipo de laboratorio o de pruebas antes de
+usarla en equipos en producción.</div>
+<p>Acepte el aviso, escriba la clave nueva dos veces o use <b>Generar una segura</b>, marque la confirmación y pulse <b>Cambiar</b>.
 En cada equipo:</p>
 <ol>
   <li>entra con la clave actual y deja esa sesión abierta;</li>

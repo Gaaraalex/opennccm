@@ -20,7 +20,11 @@
 
 {% if allowed and will %}
 <section class="card"><div class="card-h"><h2>{{ _('Clave nueva') }}</h2></div>
-  <form method="post" action="/credentials/{{ cid }}/rotate" class="stack" autocomplete="off">
+  <form method="post" action="/credentials/{{ cid }}/rotate" class="stack" autocomplete="off" id="rot-form">
+    <div class="banner warn" role="alert" id="rot-warn">{{ icon('warn') }}<div><b>{{ _('Función nueva: no se probó con todos los equipos.') }}</b>
+      {{ _('El cambio de contraseña se comprobó en MikroTik RouterOS reales; en Cisco IOS/IOS-XE, Junos y Huawei solo con equipos simulados, y cada modelo o versión de firmware puede responder distinto. Pruébelo primero con una credencial de un equipo de laboratorio o de pruebas antes de usarlo en equipos en producción.') }}
+      <label class="row nowrap" style="gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" name="accept_risk" id="rot-ack" required style="margin-top:3px"><span>{{ _('Leí el aviso: lo probé (o lo probaré) en un equipo de pruebas y lo uso bajo mi responsabilidad.') }}</span></label></div></div>
+    <fieldset id="rot-fs" disabled style="border:0;padding:0;margin:0;min-width:0" class="stack">
     <ol class="sm" style="margin:0 0 4px 18px;line-height:1.6">
       <li>{{ _('Entra a cada equipo con la clave actual y deja esa sesión abierta.') }}</li>
       <li>{{ _('Pone la clave nueva al usuario y la guarda en el equipo.') }}</li>
@@ -36,6 +40,7 @@
     <p class="sm muted">{{ _('De 12 a 64 caracteres, con minúsculas, mayúsculas y números; se pueden usar . _ @ % + = * : , -. La clave queda guardada en la credencial: se puede ver después con «Ver».') }}</p>
     <label class="row nowrap" style="gap:8px;align-items:flex-start"><input type="checkbox" name="confirm" required style="margin-top:3px"><span>{{ _f('Cambiar la clave del usuario «{0}» en {1} equipos.', cuser, will|length) }}</span></label>
     <div class="row end"><a class="btn ghost" href="/credentials">{{ _('Cancelar') }}</a><button class="btn pri" {% if busy %}disabled title="{{ _('Ya hay un cambio de contraseñas en curso') }}"{% endif %}>{{ icon('refresh', 's') }}{{ _f('Cambiar en {0} equipos', will|length) }}</button></div>
+    </fieldset>
   </form>
 </section>
 {% elif not allowed %}
@@ -46,6 +51,10 @@
 {% endif %}
 
 <script>
+{
+  const ack = document.getElementById('rot-ack'), fs = document.getElementById('rot-fs');
+  if (ack && fs) { const sync = () => { fs.disabled = !ack.checked; }; ack.addEventListener('change', sync); sync(); }
+}
 (function () {
   const gen = document.getElementById('rp-gen'), show = document.getElementById('rp-show'), p1 = document.getElementById('rp1'), p2 = document.getElementById('rp2');
   if (show) show.addEventListener('change', () => { p1.type = p2.type = show.checked ? 'text' : 'password'; });

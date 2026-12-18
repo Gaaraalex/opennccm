@@ -21,7 +21,8 @@ para Cambium cnPilot y una corrección en la vista de chasis.
   equipo nunca queda sin acceso. Si cambiaron todos, la credencial queda con la clave nueva; si no, los que cambiaron pasan
   a una credencial nueva y los demás siguen con la anterior. Botón «Generar una segura». Las claves no se escriben en
   Auditoría ni en los avisos. MikroTik RouterOS comprobado en equipos reales; Cisco IOS/IOS-XE, Junos y Huawei soportados.
-  Hace falta poder ver credenciales y enviar configuraciones.
+  Hace falta poder ver credenciales y enviar configuraciones. Como no se probó con todos los equipos, la pantalla lo avisa y
+  hay que aceptar el aviso antes de usarla: pruébela primero en un equipo de pruebas antes de usarla en producción.
 - [nuevo] **Cambium cnPilot E-series:** perfil propio (respaldo con «show config», puertos con «show interface») y logo de
   Cambium Networks en la ficha, la lista y el mapa.
 - [arreglo] **Vista de chasis:** una ranura vacía ya no se monta sobre la siguiente.

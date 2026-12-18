@@ -378,6 +378,8 @@ async def rotate_start(request: Request, cid: int):
     form = await request.form()
     new, again = form.get("new_password") or "", form.get("new_password2") or ""
     why = problem(new, again)
+    if why is None and form.get("accept_risk") != "on":
+        why = _("Para usarlo hay que aceptar el aviso: la función no se probó con todos los equipos.")
     if why is None and form.get("confirm") != "on":
         why = _("Marque la casilla de confirmación.")
     if why:
@@ -387,7 +389,7 @@ async def rotate_start(request: Request, cid: int):
     if not ok:
         flash(request, why, "error")
     else:
-        log_action(request, user, "cred_rotate_start", f"credencial {cid}")
+        log_action(request, user, "cred_rotate_start", f"credencial {cid} (aviso aceptado: no probado en todos los equipos)")
     return RedirectResponse(back, status_code=303)
 
 

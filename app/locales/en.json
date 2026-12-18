@@ -6425,5 +6425,9 @@
 "{0}: la fuente {1} falla ({2}).": "{0}: power supply {1} is failing ({2}).",
 "{0}: temperatura de {1} °C (el límite es {2} °C).": "{0}: temperature {1} °C (the limit is {2} °C).",
 "°C": "°C",
-"¿Se cambia?": "Changed?"
+"¿Se cambia?": "Changed?",
+"Función nueva: no se probó con todos los equipos.": "New feature: not tested with every device.",
+"El cambio de contraseña se comprobó en MikroTik RouterOS reales; en Cisco IOS/IOS-XE, Junos y Huawei solo con equipos simulados, y cada modelo o versión de firmware puede responder distinto. Pruébelo primero con una credencial de un equipo de laboratorio o de pruebas antes de usarlo en equipos en producción.": "Password change was verified on real MikroTik RouterOS devices; on Cisco IOS/IOS-XE, Junos and Huawei only with simulated devices, and each model or firmware version may respond differently. Try it first with a credential of a lab or test device before using it on production devices.",
+"Leí el aviso: lo probé (o lo probaré) en un equipo de pruebas y lo uso bajo mi responsabilidad.": "I read the notice: I tested it (or will test it) on a test device and I use it at my own risk.",
+"Para usarlo hay que aceptar el aviso: la función no se probó con todos los equipos.": "To use it you must accept the notice: the feature was not tested with every device."
 }

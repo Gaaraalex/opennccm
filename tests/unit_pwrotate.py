@@ -187,11 +187,17 @@ try:
           and "Cambiar en 1 equipos" in page, re.findall(r"Cambiar en \d+ equipos", page))
     g = a.post(W + "/credentials/rotate/generate").json()["pw"]
     check("«Generar una segura» da una clave válida", pwrotate.problem(g) is None)
-    r = a.post(W + f"/credentials/{cid_solo}/rotate", data={"new_password": "corta", "new_password2": "corta", "confirm": "on"})
+    r = a.post(W + f"/credentials/{cid_solo}/rotate", data={"new_password": "corta", "new_password2": "corta", "confirm": "on", "accept_risk": "on"})
     check("una clave mala no lanza nada", pwrotate.state() is None and "12 a 64" in r.text)
-    r = a.post(W + f"/credentials/{cid_solo}/rotate", data={"new_password": g, "new_password2": g})
+    r = a.post(W + f"/credentials/{cid_solo}/rotate", data={"new_password": g, "new_password2": g, "accept_risk": "on"})
     check("sin la casilla de confirmación no lanza nada", pwrotate.state() is None)
-    a.post(W + f"/credentials/{cid_solo}/rotate", data={"new_password": g, "new_password2": g, "confirm": "on"})
+    r = a.post(W + f"/credentials/{cid_solo}/rotate", data={"new_password": g, "new_password2": g, "confirm": "on"})
+    check("sin aceptar el aviso no lanza nada", pwrotate.state() is None and "aceptar el aviso" in r.text)
+    page = a.get(W + f"/credentials/{cid_mix}/rotate").text
+    check("la pantalla avisa que no se probó con todos los equipos y pide aceptarlo",
+          "no se probó con todos los equipos" in page and 'name="accept_risk"' in page and "antes de usarlo en equipos en producción" in page
+          and re.search(r'<fieldset id="rot-fs" disabled', page))
+    a.post(W + f"/credentials/{cid_solo}/rotate", data={"new_password": g, "new_password2": g, "confirm": "on", "accept_risk": "on"})
     j = None
     for _ in range(120):
         j = a.get(W + "/credentials/rotate/job").json()["job"]
@@ -203,7 +209,7 @@ try:
     a.post(W + "/credentials/rotate/close")
     lec = requests.Session()
     lec.post(W + "/login", data={"username": "lec", "password": "Clave-12345"})
-    r = lec.post(W + f"/credentials/{cid_solo}/rotate", data={"new_password": g + "A", "new_password2": g + "A", "confirm": "on"},
+    r = lec.post(W + f"/credentials/{cid_solo}/rotate", data={"new_password": g + "A", "new_password2": g + "A", "confirm": "on", "accept_risk": "on"},
                  allow_redirects=False)
     check("un lector no puede", r.status_code in (302, 303, 403) and pwrotate.state() is None, r.status_code)
     check("un lector no puede generar claves", lec.post(W + "/credentials/rotate/generate", allow_redirects=False).status_code != 200)
