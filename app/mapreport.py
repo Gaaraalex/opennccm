@@ -9,20 +9,20 @@ import io
 import json
 
 from fastapi import APIRouter, Request
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import select
 
-from . import topology
+from . import autoadd, topology
 from .auth import device_scope, require
 from .db import Device, SessionLocal, get_setting, now
-from .i18n import _, _f
-from .web import render
+from .i18n import _, _f, tmsg
+from .web import flash, log_action, render
 
 router = APIRouter()
 ST_OK, ST_FAIL, ST_NEVER, ST_NEW = "ok", "fail", "never", "new"
 
 
-def collect(user) -> dict:
+def collect(user, with_ip: bool = False) -> dict:
     """{"rows": [{"name", "platform", "seen", "state", "id"}], "n": {estado: cantidad}, "at"}. Los que faltan primero."""
     scope = device_scope(user)
     types = get_setting("topology_types", "")
@@ -48,8 +48,11 @@ def collect(user) -> dict:
                 r = found.get(key)
                 if r is None:
                     r = found[key] = {"name": (n.get("remote_name") or "").split(".")[0], "platform": (n.get("platform") or "").strip()[:80],
-                                      "seen": [], "state": ST_NEW, "id": None}
+                                      "seen": [], "state": ST_NEW, "id": None, "ips": [], "fam": topology.family(n),
+                                      "tok": autoadd.token(key)}
                     rows.append(r)
+                if n.get("remote_ip") and n["remote_ip"] not in r["ips"]:  # solo para el alta automática: no se muestra
+                    r["ips"].append(n["remote_ip"])
                 if via not in r["seen"]:
                     r["seen"].append(via)
                 if not r["platform"] and n.get("platform"):
@@ -61,6 +64,12 @@ def collect(user) -> dict:
             state = ST_OK if d.last_status == "ok" and d.last_backup_at else ST_FAIL if d.last_status == "error" else ST_NEVER
             rows.append({"name": d.name, "platform": d.model or "", "seen": [], "state": state, "id": d.id,
                          "at": d.last_backup_at})
+    for r in rows:
+        if r["state"] == ST_NEW:
+            ip = autoadd.best_ip(r.pop("ips"))  # la que se usará para entrar: solo para el alta, nunca en el informe
+            r["auto"] = bool(ip) and autoadd.guess(r["platform"], r["fam"]) != []
+            if with_ip:
+                r["ip"] = ip
     order = {ST_NEW: 0, ST_FAIL: 1, ST_NEVER: 2, ST_OK: 3}
     rows.sort(key=lambda r: (order[r["state"]], r["name"].lower()))
     n = {k: sum(1 for r in rows if r["state"] == k) for k in order}
@@ -75,7 +84,57 @@ def label(state: str) -> str:
 @router.get("/reports/mapinv")
 def mapinv_page(request: Request):
     user = require(request)
-    return render(request, "mapinv.html", user, m=collect(user), label=label)
+    return render(request, "mapinv.html", user, m=collect(user), label=label, groups=autoadd.group_choices())
+
+
+@router.post("/devices/autoadd")
+async def autoadd_start(request: Request):
+    """Alta automática: los marcados en Equipos del mapa («tok») o un vecino desde el mapa (host, name, platform)."""
+    user = require(request, "admin")
+    form = await request.form()
+    toks = set(form.getlist("tok"))
+    rows = []
+    if toks:
+        for r in collect(user, with_ip=True)["rows"]:
+            if r["state"] == ST_NEW and r.get("tok") in toks and r.get("auto"):
+                rows.append({"name": r["name"], "host": r["ip"], "platform": r["platform"], "fam": r.get("fam", "")})
+    elif (form.get("host") or "").strip():
+        host = form["host"].strip()[:255]
+        rows.append({"name": (form.get("name") or "").strip()[:64], "host": host,
+                     "platform": (form.get("platform") or "").strip()[:200], "fam": (form.get("fam") or "").strip()[:20]})
+    back = "/reports/mapinv#alta"
+    if not rows:
+        flash(request, _("Marque al menos un equipo con IP conocida."), "error")
+        return RedirectResponse(back, status_code=303)
+    gid = form.get("group_id")
+    ok, _cur = autoadd.start(rows, int(gid) if (gid or "").isdigit() else None, user.username)
+    if not ok:
+        flash(request, _("Ya hay un alta automática en curso: espere a que termine."), "error")
+    else:
+        log_action(request, user, "device_autoadd_start", f"{len(rows)} equipos")
+    return RedirectResponse(back, status_code=303)
+
+
+@router.get("/devices/autoadd/job")
+def autoadd_job(request: Request):
+    require(request, "admin")
+    j = autoadd.state()
+    if j is None:
+        return JSONResponse({"job": None})
+    for r in j["rows"]:
+        for k in ("why", "step", "prof"):
+            if r.get(k):
+                r[k] = tmsg(r[k])
+        r.pop("host", None)  # la IP no se muestra (pedido del usuario)
+        r.pop("platform", None)
+    return JSONResponse({"job": j})
+
+
+@router.post("/devices/autoadd/close")
+def autoadd_close(request: Request):
+    require(request, "admin")
+    autoadd.close()
+    return RedirectResponse("/reports/mapinv", status_code=303)
 
 
 @router.get("/reports/mapinv/csv")

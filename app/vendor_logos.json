@@ -111,6 +111,16 @@
         "enterasys"
       ]
     },
+    "cambium": {
+      "nombre": "Cambium Networks",
+      "vendor_en_drivers": "Cambium",
+      "color": "#003D79",
+      "archivo": "svg/cambium.svg",
+      "origen": "p",
+      "perfiles": [
+        "cambium_cnpilot"
+      ]
+    },
     "other": {
       "nombre": "Genérico SSH",
       "vendor_en_drivers": "Genérico",
@@ -939,6 +949,7 @@
     "watchguard_fireware": "watchguard",
     "opengear_linux": "opengear",
     "cloudgenix_ion": "paloalto",
+    "cambium_cnpilot": "cambium",
     "generic": "other",
     "zte_olt": "zte",
     "zte_olt_titan": "zte"

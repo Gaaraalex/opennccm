@@ -308,6 +308,25 @@ def gaia(text: str) -> list[dict]:
     return out
 
 
+# --------------------------------------------------------------------------- Cambium cnPilot «show interface»
+# «eth1   58-C1-7A-0F-FF-D8   UP   1000M   FULL   1500»: los valores no quedan bajo las columnas del encabezado, así
+# que el lector genérico tomaba otra columna como estado y el puerto salía «sin enlace». Se lee cada fila entera.
+_CNPILOT = re.compile(r"(?i)^\s*(\S+)\s+((?:[0-9a-f]{2}[-:]){5}[0-9a-f]{2})\s+(up|down)\s+(\S+)\s+(full|half|\S+)\s+(\d+)\s*$")
+
+
+def cnpilot(text: str) -> list[dict]:
+    ports = []
+    for l in text.replace("​", "").splitlines():
+        m = _CNPILOT.match(l)
+        if not m or is_virtual(m.group(1)):
+            continue
+        name, _mac, st, sp, _dup, _mtu = m.groups()
+        up = st.lower() == "up"
+        ports.append({"n": name, "k": "cu", "s": "up" if up else "down", "sp": speed(sp) if up else "", "d": "",
+                      "net": "", "mod": "", "st": l.strip()})
+    return ports
+
+
 # --------------------------------------------------------------------------- Linux (y airOS, airFiber, UniFi AP…)
 # solo las interfaces con «device» en /sys son placas físicas; flags 0x1 = administrativamente arriba
 LINUX_CMD = ('for i in /sys/class/net/*; do [ -e "$i/device" ] || continue; n=${i##*/}; '

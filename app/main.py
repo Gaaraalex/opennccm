@@ -1309,7 +1309,10 @@ def device_detail(request: Request, dev_id: int, a: int = 0, b: int = 0, mode: s
     license_groups = _lic.groups(try_decrypt(dev.license_enc, "") or "") if dev.license_enc else []
     from . import retire as _ret
     from . import zbxcorr
+    from . import devhealth
     return render(request, "device.html", user, key_error=key_error, can_console=console_allowed(user, dev.id), device=dev,
+                  health=devhealth.view(dev), health_disk_pct=services._int_setting("health_disk_pct", 90),
+                  health_temp_c=services._int_setting("health_temp_c", 80),
                   zbx_on=zbxcorr.enabled(),
                   ret=_ret.links(dev), unit=unit,
                   fw_of=fw_of, last_fw=last_fw,
@@ -3742,12 +3745,13 @@ SETTING_KEYS = ["smtp_host", "smtp_port", "smtp_security", "smtp_user", "smtp_fr
                 "ldap_user_filter", "ldap_group_admin", "ldap_group_operator", "ldap_group_viewer", "ldap_default_role",
                 "oidc_enabled", "oidc_tenant", "oidc_client_id", "oidc_discovery", "oidc_button", "oidc_redirect",
                 "oidc_group_admin", "oidc_group_operator", "oidc_group_viewer", "oidc_default_role",
-                "zabbix_link", "zabbix_url", "zabbix_verify"]
+                "zabbix_link", "zabbix_url", "zabbix_verify", "health_alerts", "health_disk_pct", "health_temp_c"]
 CHECKBOX_KEYS = ("require_approval", "allow_self_approval", "notify_compliance", "require_2fa_admins",
                  "console_autologin", "update_check", "ldap_enabled", "ldap_starttls", "ldap_verify_tls", "oidc_enabled",
-                 "topology_enabled", "topology_romon", "git_enabled", "git_mask", "logos_small", "zabbix_link", "zabbix_verify")
+                 "topology_enabled", "topology_romon", "git_enabled", "git_mask", "logos_small", "zabbix_link", "zabbix_verify",
+                 "health_alerts")
 # valores por defecto cuando el ajuste nunca se guardó
-SETTING_DEFAULTS = {"allow_self_approval": "1", "cred_view": "off", "session_idle_minutes": "30", "remember_days": "14", "require_2fa_admins": "0",
+SETTING_DEFAULTS = {"health_alerts": "1", "health_disk_pct": "90", "health_temp_c": "80", "allow_self_approval": "1", "cred_view": "off", "session_idle_minutes": "30", "remember_days": "14", "require_2fa_admins": "0",
                     "console_access": "admin", "console_autologin": "0", "update_check": "1", "topology_enabled": "1", "git_mask": "1", "logos_small": "0", "git_branch": "main",
                     "ldap_verify_tls": "1", "zabbix_verify": "1", "ldap_user_filter": "(&(objectClass=user)(sAMAccountName={username}))"}
 SECRET_FORM_KEYS = ["git_token", "smtp_password", "cisco_api_secret", "dr_remote_password", "ldap_bind_password", "oidc_client_secret",
@@ -3836,6 +3840,12 @@ def _settings_apply(request: Request, user, form):
                 continue
             v = (form.get(k) or "0").strip()
             set_setting(k, str(min(max(int(v), 0), 30)) if v.isdigit() else "14")
+        elif k in ("health_disk_pct", "health_temp_c"):  # límites de los avisos de salud (app/devhealth.py)
+            if k not in form:
+                continue
+            v = (form.get(k) or "").strip()
+            lo, hi, dflt = (50, 99, "90") if k == "health_disk_pct" else (40, 120, "80")
+            set_setting(k, str(min(max(int(v), lo), hi)) if v.isdigit() else dflt)
         elif k == "session_idle_minutes":
             v = (form.get(k) or "30").strip()
             set_setting(k, str(min(max(int(v), 5), 720)) if v.isdigit() else "30")
@@ -4060,6 +4070,9 @@ app.include_router(mobile_app.router)
 
 app.include_router(security.router)
 app.include_router(console.router)
+from . import pwrotate  # noqa: E402  (cambio de contraseñas en masa)
+
+app.include_router(pwrotate.router)
 from . import assistant, consolecenter  # noqa: E402  (asistente IA; Operar › Consola)
 
 app.include_router(assistant.router)

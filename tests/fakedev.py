@@ -68,9 +68,15 @@ Processor board ID FTX1234ABCD
 """
 
 
+# contraseñas de ingreso; «username X … secret|password CLAVE» en configuración las cambia (cambio de contraseñas en masa).
+# --pw-ignore: acepta la orden pero no cambia la clave (un equipo que no la toma: OpenNCCM debe volver a la anterior)
+PASSWORDS = {"admin": "cisco"}
+PW_IGNORE = "--pw-ignore" in sys.argv
+
+
 class Server(paramiko.ServerInterface):
     def check_auth_password(self, u, p):
-        return paramiko.AUTH_SUCCESSFUL if (u, p) == ("admin", "cisco") else paramiko.AUTH_FAILED
+        return paramiko.AUTH_SUCCESSFUL if PASSWORDS.get(u) == p else paramiko.AUTH_FAILED
 
     def get_allowed_auths(self, u):
         return "password"
@@ -237,7 +243,7 @@ SW-BODEGA        Gig 0/2           141             S I     WS-C2960  Gig 0/48"""
 
 
 def handle(line, mode, ctx):
-    global STARTUP
+    global STARTUP, RUNNING
     s = line.strip()
     if mode[0] == "enpw":
         ok = s == ENABLE_PASS
@@ -317,6 +323,9 @@ def handle(line, mode, ctx):
         if s == "reload":
             mode[0] = "reload"
             return "Proceed with reload? [confirm]"
+        if s.startswith("show running-config | include ^username "):
+            who = s.split("^username ", 1)[1].strip()
+            return "\n".join(l for l in RUNNING if l.startswith(f"username {who} "))
         if s in SHOW:
             return SHOW[s]
         if s.startswith("show "):
@@ -338,6 +347,14 @@ def handle(line, mode, ctx):
         return "% Invalid input detected at '^' marker."
     if not line.startswith(" ") and mode[0] == "sub" and not s.startswith("no "):
         mode[0], ctx[0] = "config", None
+    m = re.match(r"username (\S+)(?: privilege (\d+))? (secret|password) (?:0 )?(\S+)$", s)
+    if m and mode[0] == "config" and any(l.startswith(f"username {m.group(1)} ") for l in RUNNING):  # usuario que ya existe
+        name = m.group(1)
+        if not PW_IGNORE:
+            PASSWORDS[name] = m.group(4)
+        new_line = f"username {name}" + (f" privilege {m.group(2)}" if m.group(2) else "") + f" {m.group(3)} 5 $1$nuevo$hash"
+        RUNNING = [new_line if l.startswith(f"username {name} ") else l for l in RUNNING]
+        return ""
     apply(line, ctx)
     if ctx[0]:
         mode[0] = "sub"

@@ -141,6 +141,7 @@ class Device(Base):
     neighbors: Mapped[str | None] = mapped_column(Text)  # JSON: vecinos LLDP/CDP del último respaldo (mapa de la red)
     # JSON {"at", "status", "ports"}: puertos físicos y su estado leídos en el último respaldo (app/ports.py)
     ports: Mapped[str | None] = mapped_column(Text)
+    health: Mapped[str | None] = mapped_column(Text)  # salud del equipo en el último respaldo (app/devhealth.py)
     # JSON {puerto: última vez con enlace (ISO) o null}: se anota en cada respaldo desde port_seen_since (Puertos sin uso)
     port_seen: Mapped[str | None] = mapped_column(Text)
     port_seen_since: Mapped[datetime | None] = mapped_column(DateTime)

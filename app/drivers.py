@@ -508,6 +508,10 @@ PROFILES += [
             family=MERGE, save=False),
     Profile("cloudgenix_ion", "Prisma SD-WAN (CloudGenix ION)", "Palo Alto", "dump config", None,
             family=MERGE, save=False, note=VERIFY),
+    # Cambium cnPilot E-series: CLI propia que solo acepta «\r» como Enter (driver en app/shell_drivers.py)
+    Profile("cambium_cnpilot", "Cambium cnPilot (E-series: e400, e410, e500, e600…)", "Cambium", "show config", None,
+            inventory=None, family=MERGE, save=False,
+            note="Respaldo con «show config» comprobado en un cnPilot e410 con firmware 3.11.4.1-r3. Solo SSH."),
     # Genérico: para cualquier equipo con CLI por SSH (SonicWall, Riverbed, etc.)
     Profile("generic", "Genérico SSH (defina el comando de respaldo)", "Genérico", "show running-config",
             None, inventory=None, family=MERGE, save=False,

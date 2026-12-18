@@ -6,6 +6,7 @@
   Un usuario con shell propio (sin menú) entra igual: se salta el paso del menú.
 - Alpine Linux: el shell es ash (BusyBox); sirve el driver de Linux tal cual.
 - Ubuntu Server / Debian: bash; también el driver de Linux.
+- Cambium cnPilot E-series: CLI propia; solo acepta «\\r» como Enter.
 
 app.drivers llama a register() para que Netmiko los reconozca como cualquier otro device_type.
 """
@@ -18,6 +19,7 @@ from netmiko.ssh_dispatcher import CLASS_MAPPER, platforms
 from netmiko.linux.linux_ssh import LinuxSSH
 from netmiko.exceptions import ReadTimeout
 from netmiko.mikrotik.mikrotik_ssh import MikrotikRouterOsSSH
+from netmiko.terminal_server.terminal_server import TerminalServerSSH
 
 PROMPT = "ncm# "
 MENU = re.compile(r"Enter an option:\s*$")
@@ -113,7 +115,34 @@ class RouterOSSSH(MikrotikRouterOsSSH):
         raise ValueError("Unexpected output in special_login_handler")
 
 
-DRIVERS = {"pfsense": FreeBSDFirewallSSH, "opnsense": FreeBSDFirewallSSH, "alpine_linux": LinuxSSH,
+ZWSP = "​"
+
+
+class CambiumCnPilotSSH(TerminalServerSSH):
+    """Cambium cnPilot E-series (e400/e410/e500/e600…). Solo acepta «\\r» como Enter: con «\\n» (el de Netmiko) responde
+    líneas vacías y no vuelve a mostrar el prompt, así que no se encontraba el prompt y «show config» salía vacío. Además
+    mete un U+200B (espacio de ancho cero) en las líneas en blanco de la salida, que se quita."""
+
+    def __init__(self, *args, **kwargs):
+        if kwargs.get("default_enter") is None:
+            kwargs["default_enter"] = "\r"
+        super().__init__(*args, **kwargs)
+
+    def session_preparation(self) -> None:
+        self._test_channel_read(pattern=r"[>#]")
+        self.set_base_prompt()
+
+    def send_command(self, *args, **kwargs):
+        out = super().send_command(*args, **kwargs)
+        return out.replace(ZWSP, "") if isinstance(out, str) else out
+
+    def send_command_timing(self, *args, **kwargs):
+        out = super().send_command_timing(*args, **kwargs)
+        return out.replace(ZWSP, "") if isinstance(out, str) else out
+
+
+DRIVERS = {"pfsense": FreeBSDFirewallSSH,
+           "cambium_cnpilot": CambiumCnPilotSSH, "opnsense": FreeBSDFirewallSSH, "alpine_linux": LinuxSSH,
            "ubuntu_server": UbuntuServerSSH,
            # Ubiquiti: airOS, airFiber y AP UniFi son BusyBox (prompt «XW.v6.3.11#»); el USG es EdgeOS
            "ubiquiti_airos": LinuxSSH, "ubiquiti_airfiber": LinuxSSH, "ubiquiti_unifi_ap": LinuxSSH,

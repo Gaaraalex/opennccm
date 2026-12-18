@@ -1,0 +1,86 @@
+{% extends "base.html" %}{% block title %}{{ _f('Cambiar la contraseña de «{0}»', cname) }}{% endblock %}
+{% block crumbs %}<a href="/credentials">{{ _('Credenciales') }}</a>{{ icon('right', 's') }}<b>{{ _('Cambiar la contraseña en los equipos') }}</b>{% endblock %}
+{% block content %}
+{% set SUP = {'verified': ('ok', _('Comprobado en equipos reales')), 'yes': ('', _('Soportado (sin comprobar todavía en un equipo real)')), 'no': ('warn', _('No soportado todavía'))} %}
+{% set will = devs|selectattr('will')|list %}
+<div class="ph"><div class="grow"><h1>{{ _f('Cambiar la contraseña de «{0}» en sus equipos', cname) }}</h1>
+  <div class="sub">{{ _f('Cambia la clave del usuario «{0}» en cada equipo que usa esta credencial, comprueba que entra con la nueva y, si no entra, vuelve a poner la anterior.', cuser) }}</div></div></div>
+
+<section class="card" id="rot-job" {% if not job %}hidden{% endif %}></section>
+
+{% if not job %}
+<section class="card"><div class="card-h"><h2>{{ _f('Equipos que usan «{0}» ({1})', cname, devs|length) }}</h2></div>
+  <div class="tw"><table class="t"><thead><tr><th>{{ _('Equipo') }}</th><th>{{ _('Tipo') }}</th><th>{{ _('Cambio de contraseña') }}</th><th>{{ _('¿Se cambia?') }}</th></tr></thead><tbody>
+  {% for d in devs %}<tr><td><a href="/devices/{{ d.id }}"><b>{{ d.name }}</b></a></td><td class="sm muted">{{ d.prof }}</td>
+    <td><span class="tag {{ SUP[d.support][0] }}">{{ SUP[d.support][1] }}</span></td>
+    <td>{% if d.will %}{{ _('Sí') }}{% elif not d.enabled %}<span class="muted">{{ _('No: está desactivado') }}</span>{% else %}<span class="muted">{{ _('No') }}</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if will|length < devs|length %}<p class="sm muted" style="margin-top:10px">{{ _('Los equipos que no se cambian siguen con la clave anterior: al terminar pasan a quedar solos en esta credencial, y los que cambiaron pasan a una credencial nueva con la clave nueva.') }}</p>{% endif %}
+</section>
+
+{% if allowed and will %}
+<section class="card"><div class="card-h"><h2>{{ _('Clave nueva') }}</h2></div>
+  <form method="post" action="/credentials/{{ cid }}/rotate" class="stack" autocomplete="off" id="rot-form">
+    <div class="banner warn" role="alert" id="rot-warn">{{ icon('warn') }}<div><b>{{ _('Función nueva: no se probó con todos los equipos.') }}</b>
+      {{ _('El cambio de contraseña se comprobó en MikroTik RouterOS reales; en Cisco IOS/IOS-XE, Junos y Huawei solo con equipos simulados, y cada modelo o versión de firmware puede responder distinto. Pruébelo primero con una credencial de un equipo de laboratorio o de pruebas antes de usarlo en equipos en producción.') }}
+      <label class="row nowrap" style="gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" name="accept_risk" id="rot-ack" required style="margin-top:3px"><span>{{ _('Leí el aviso: lo probé (o lo probaré) en un equipo de pruebas y lo uso bajo mi responsabilidad.') }}</span></label></div></div>
+    <fieldset id="rot-fs" disabled style="border:0;padding:0;margin:0;min-width:0" class="stack">
+    <ol class="sm" style="margin:0 0 4px 18px;line-height:1.6">
+      <li>{{ _('Entra a cada equipo con la clave actual y deja esa sesión abierta.') }}</li>
+      <li>{{ _('Pone la clave nueva al usuario y la guarda en el equipo.') }}</li>
+      <li>{{ _('Abre una conexión nueva con la clave nueva para comprobar que entra.') }}</li>
+      <li>{{ _('Si no entra, vuelve a poner la anterior con la sesión que quedó abierta: el equipo nunca queda sin acceso.') }}</li>
+    </ol>
+    <div class="f2">
+      <div class="field"><label for="rp1">{{ _('Clave nueva') }}</label><div class="input mono"><input id="rp1" name="new_password" type="password" minlength="12" maxlength="64" required autocomplete="new-password" spellcheck="false"></div></div>
+      <div class="field"><label for="rp2">{{ _('Repetir la clave nueva') }}</label><div class="input mono"><input id="rp2" name="new_password2" type="password" minlength="12" maxlength="64" required autocomplete="new-password" spellcheck="false"></div></div>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn s" id="rp-gen">{{ icon('key', 's') }}{{ _('Generar una segura') }}</button>
+      <label class="row nowrap sm" style="gap:6px"><input type="checkbox" id="rp-show"> {{ _('Mostrar la clave') }}</label></div>
+    <p class="sm muted">{{ _('De 12 a 64 caracteres, con minúsculas, mayúsculas y números; se pueden usar . _ @ % + = * : , -. La clave queda guardada en la credencial: se puede ver después con «Ver».') }}</p>
+    <label class="row nowrap" style="gap:8px;align-items:flex-start"><input type="checkbox" name="confirm" required style="margin-top:3px"><span>{{ _f('Cambiar la clave del usuario «{0}» en {1} equipos.', cuser, will|length) }}</span></label>
+    <div class="row end"><a class="btn ghost" href="/credentials">{{ _('Cancelar') }}</a><button class="btn pri" {% if busy %}disabled title="{{ _('Ya hay un cambio de contraseñas en curso') }}"{% endif %}>{{ icon('refresh', 's') }}{{ _f('Cambiar en {0} equipos', will|length) }}</button></div>
+    </fieldset>
+  </form>
+</section>
+{% elif not allowed %}
+<div class="banner warn">{{ icon('lock') }}<span class="grow">{{ _('Para cambiar contraseñas en los equipos hace falta poder ver las credenciales y enviar configuraciones a los equipos.') }}</span></div>
+{% else %}
+<div class="banner info">{{ icon('info') }}<span class="grow">{{ _('Ningún equipo de esta credencial se puede cambiar todavía (desactivados o de un tipo no soportado).') }}</span></div>
+{% endif %}
+{% endif %}
+
+<script>
+{
+  const ack = document.getElementById('rot-ack'), fs = document.getElementById('rot-fs');
+  if (ack && fs) { const sync = () => { fs.disabled = !ack.checked; }; ack.addEventListener('change', sync); sync(); }
+}
+(function () {
+  const gen = document.getElementById('rp-gen'), show = document.getElementById('rp-show'), p1 = document.getElementById('rp1'), p2 = document.getElementById('rp2');
+  if (show) show.addEventListener('change', () => { p1.type = p2.type = show.checked ? 'text' : 'password'; });
+  if (gen) gen.addEventListener('click', async () => {
+    const r = await fetch('/credentials/rotate/generate', {method: 'POST'});
+    const pw = (await r.json()).pw; p1.value = p2.value = pw; p1.type = p2.type = 'text'; if (show) show.checked = true;
+  });
+  const box = document.getElementById('rot-job');
+  const L = {{ {'q': _('En cola'), 'run': _('Cambiando…'), 'ok': _('Cambiada y comprobada'), 'reverted': _('No se cambió (volvió la anterior)'), 'err': _('Falló'), 'skip': _('No se toca'),
+               'title': _('Cambio de contraseñas'), 'running': _('En curso…'), 'done': _('Terminó'), 'close': _('Cerrar')}|tojson }};
+  const CLS = {q: '', run: 'warn', ok: 'ok', reverted: 'major', err: 'crit', skip: ''};
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  async function poll() {
+    let j;
+    try { j = (await (await fetch('/credentials/rotate/job')).json()).job; } catch (e) { return setTimeout(poll, 4000); }
+    if (!j || j.cid !== {{ cid }}) return;
+    box.hidden = false;
+    const c = j.n;
+    box.innerHTML = `<div class="card-h"><h2>${esc(L.title)} · ${esc(j.done ? L.done : L.running)}</h2>${j.done ? `<form method="post" action="/credentials/rotate/close"><button class="btn s">${esc(L.close)}</button></form>` : ''}</div>`
+      + (j.result ? `<div class="banner ${c.err || c.reverted ? 'warn' : 'ok'}" style="margin-bottom:12px"><span class="grow">${esc(j.result)}</span></div>` : '')
+      + `<div class="tw"><table class="t"><tbody>${j.rows.map(r => `<tr><td><a href="/devices/${r.id}"><b>${esc(r.name)}</b></a><div class="sm muted">${esc(r.prof)}</div></td>`
+      + `<td><span class="tag ${CLS[r.st] || ''}">${esc(L[r.st] || r.st)}</span></td><td class="sm">${esc(r.why)}</td></tr>`).join('')}</tbody></table></div>`;
+    if (!j.done) setTimeout(poll, 2000);
+  }
+  {% if job %}poll();{% endif %}
+})();
+</script>
+<style>.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.major{background:var(--major-soft);color:var(--major)}.tag.warn{background:var(--warn-soft,var(--major-soft));color:var(--major)}</style>
+{% endblock %}
