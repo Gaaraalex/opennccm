@@ -14,7 +14,20 @@ s.post(B + "/login", data={"username": "admin", "password": "Admin12345"})
 s.post(B + "/devices/1/edit", data={"name": "R1", "host": "127.0.0.1", "device_type": "cisco_ios",
                                     "protocol": "ssh", "port": "2222", "credential_id": "1", "group_id": "1",
                                     "enabled": "on", "auto_rollback": "on"})
-time.sleep(200 if False else 0)
+# esperar a que terminen los respaldos que dejó corriendo la prueba anterior (después de cada cambio se respalda aparte,
+# y ahora también se lee la salud del equipo): si uno llega después del cambio «a mano», lo toma como parte de aquel
+def last_ids():
+    return re.findall(r'<li class="[^"]*" data-id="(\d+)"', s.get(B + "/devices/1").text)[:2]
+
+
+prev, quiet = None, 0
+for _ in range(40):
+    cur = last_ids()
+    quiet = quiet + 1 if cur == prev else 0
+    if quiet >= 4:  # 8 s sin versiones nuevas
+        break
+    prev = cur
+    time.sleep(2)
 # cambio "a mano" fuera de OpenNCCM
 c = ConnectHandler(device_type="cisco_ios", host="127.0.0.1", port=2222, username="admin", password="cisco")
 c.send_config_set(["username hacker privilege 15 secret 0 x"], cmd_verify=False)
