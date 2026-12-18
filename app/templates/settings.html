@@ -71,6 +71,11 @@
 
   <section class="card" id="notificaciones" data-secp><div class="card-h"><h2>Notificaciones</h2></div><div class="stack">
     {% call F(_('Avisar a partir de esta severidad'), 's-sev') %}<div class="input" style="max-width:300px"><select id="s-sev" name="alert_min_severity">{% for v, l in [('critical', _('Crítica')), ('major', _('Mayor')), ('warning', _('Aviso')), ('info', _('Info (todo)'))] %}<option value="{{ v }}" {{ 'selected' if (s.alert_min_severity or 'warning') == v }}>{{ l }}</option>{% endfor %}</select></div>{% endcall %}
+    <div class="sec"><h3>{{ icon('pulse', 's') }}{{ _('Salud de los equipos') }}</h3>
+      <label class="swrow"><span><b>{{ _('Avisar de la salud de los equipos') }}</b><div class="muted sm">{{ _('En cada respaldo se leen el tiempo encendido, la CPU, el disco y la temperatura. Avisa cuando un equipo se reinicia, cuando el disco o la temperatura pasan el límite y cuando una fuente o un ventilador empieza a fallar.') }}</div></span><input type="checkbox" class="sw" name="health_alerts" {{ 'checked' if s.health_alerts != '0' }}></label>
+      <div class="f2">{% call F(_('Disco o flash: avisar desde'), 's-hdisk') %}<div class="input" style="max-width:200px"><input id="s-hdisk" name="health_disk_pct" type="number" min="50" max="99" value="{{ s.health_disk_pct or '90' }}"><span class="sm muted">%</span></div>{% endcall %}
+        {% call F(_('Temperatura: avisar desde'), 's-htemp') %}<div class="input" style="max-width:200px"><input id="s-htemp" name="health_temp_c" type="number" min="40" max="120" value="{{ s.health_temp_c or '80' }}"><span class="sm muted">°C</span></div>{% endcall %}</div>
+    </div>
     <div class="sec"><h3>{{ icon('mail', 's') }}Correo (SMTP)</h3>
       <div class="f3">{% call F(_('Servidor SMTP'), 's-smtp') %}<div class="input mono"><input id="s-smtp" name="smtp_host" value="{{ s.smtp_host }}"></div>{% endcall %}
         {% call F(_('Puerto'), 's-smtpp') %}<div class="input"><input id="s-smtpp" name="smtp_port" value="{{ s.smtp_port or '587' }}" inputmode="numeric"></div>{% endcall %}

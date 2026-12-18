@@ -1030,7 +1030,7 @@ def _read_raw(db, dev, prof) -> dict:
             raise RuntimeError("El dispositivo no tiene credencial asignada")
         cred = (dev.credential.username, decrypt(dev.credential.password_enc) if dev.credential.password_enc else "")
         running, inventory = swos.backup(dev, cred)
-        startup = neighbors_raw = ports_raw = license_raw = tables_raw = None
+        startup = neighbors_raw = ports_raw = license_raw = tables_raw = health_raw = None
     else:
         _step("connect")
         prev_v = latest_version(db, dev.id)
@@ -1052,6 +1052,8 @@ def _read_raw(db, dev, prof) -> dict:
             ports_raw = _read_ports(conn, dev.device_type, running or "")
             from . import macfind
             tables_raw = macfind.read(conn, dev.device_type)  # tablas MAC y ARP (buscar una MAC o una IP)
+            from . import devhealth
+            health_raw = devhealth.read(conn, dev.device_type)  # encendido, CPU, disco y temperatura
             if other_unit:  # otro aparato: la licencia guardada es del anterior
                 _LICENSE_TRIED.pop(dev.id, None)
             want_license = other_unit or _license_missing(dev, prof)
@@ -1066,7 +1068,14 @@ def _read_raw(db, dev, prof) -> dict:
                 license_raw, license_warn = _fireware_license(dev, license_raw, other_unit)
     return {"running": running, "startup": startup, "inventory": inventory, "neighbors_raw": neighbors_raw,
             "ports_raw": ports_raw, "tables_raw": tables_raw, "license_raw": license_raw, "license_warn": license_warn,
-            "parts_raw": parts_raw}
+            "parts_raw": parts_raw, "health_raw": health_raw}
+
+
+def _int_setting(key: str, default: int) -> int:
+    try:
+        return int(get_setting(key, str(default)) or default)
+    except ValueError:
+        return default
 
 
 def _store_raw(db, dev, prof, raw: dict, trigger: str, username: str | None, report: bool = True) -> str:
@@ -1206,6 +1215,11 @@ def _store_raw(db, dev, prof, raw: dict, trigger: str, username: str | None, rep
         except Exception as e:  # noqa: BLE001 - nunca hace fallar el respaldo
             log.warning("vecinos nuevos o perdidos de %s: %s", name, e)
 
+    rear = None
+    try:
+        prev_rear = json.loads(dev.ports).get("rear") if dev.ports else None
+    except (ValueError, AttributeError):
+        prev_rear = None
     if prof.key not in HTTP_ONLY:  # puertos y su estado, para la ficha del equipo
         from . import ports as ports_mod
         mdl = (parse_inventory(inventory, prof)["model"] if inventory else None) or dev.model
@@ -1224,6 +1238,7 @@ def _store_raw(db, dev, prof, raw: dict, trigger: str, username: str | None, rep
     if new_license:
         dev.license_enc, dev.license_at = encrypt(license_raw), now()
 
+    old_fw = dev.os_version
     if inventory:
         inv = parse_inventory(inventory, prof)
         # otra versión de firmware: las últimas copias de la anterior quedan protegidas (app/fullcopy.py)
@@ -1244,6 +1259,23 @@ def _store_raw(db, dev, prof, raw: dict, trigger: str, username: str | None, rep
         dev.inventory_raw_enc = None
     if new_serial:  # una lectura sin valor («N/A», «00000000») no borra la serie buena
         dev.serial = new_serial
+
+    health_alerts = []
+    if prof.key not in HTTP_ONLY:  # salud: encendido, CPU, disco, temperatura; fuentes y ventiladores que pasan a fallar
+        try:
+            from . import chassis, devhealth, fullcopy
+            cur = devhealth.parse(inventory, raw.get("health_raw"), (ports_raw or "").partition(chassis.MARK)[2])
+            prev = json.loads(dev.health) if dev.health and not replaced else None
+            at = now()
+            if cur:
+                cur["at"] = at.isoformat()
+            dev.health = json.dumps(cur) if cur else (None if replaced else dev.health)
+            if get_setting("health_alerts", "1") == "1":
+                fw_changed = bool(old_fw and dev.os_version and fullcopy.fw_key(old_fw) != fullcopy.fw_key(dev.os_version))
+                health_alerts = devhealth.alerts(dev.name, prev, cur, at, fw_changed, None if replaced else prev_rear, rear,
+                                                 _int_setting("health_disk_pct", 90), _int_setting("health_temp_c", 80))
+        except Exception as e:  # noqa: BLE001 - nunca hace fallar el respaldo
+            log.warning("salud de %s: %s", dev.name, e)
 
     new_drift = False
     if dev.baseline_version_id:
@@ -1286,6 +1318,8 @@ def _store_raw(db, dev, prof, raw: dict, trigger: str, username: str | None, rep
     if new_drift:
         add_event("warning", "Desviación de línea base",
                   f"{dev.name}: la configuración actual ya no coincide con la línea base.", dev.id)
+    for sev, msg in health_alerts:
+        add_event(sev, "Salud del equipo", msg, dev.id)
     # los eventos se registran después del commit para no competir por el lock de SQLite
     if new_conflict:
         add_event("warning", "Conflicto arranque/ejecución",
@@ -1379,7 +1413,7 @@ def store_remote(device_id: int, raw: dict, trigger: str = "scheduled", username
                 return "error"
             clean = {k: (v if isinstance(v, str) else None) for k, v in raw.items() if k in (
                 "running", "startup", "inventory", "neighbors_raw", "ports_raw", "tables_raw", "license_raw", "license_warn",
-                "parts_raw")}
+                "parts_raw", "health_raw")}
             result = _store_raw(db, dev, get_profile(dev.device_type), clean, trigger, username, True)
         if result != "error":
             run_compliance(device_id)

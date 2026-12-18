@@ -89,6 +89,11 @@ if r != "first":
     print("TRAS ENTER:", repr(raw.decode(errors="replace")[-800:]))
     sys.exit(1)
 v1, base = latest(dev_id)
+with SessionLocal() as db:  # salud del equipo (app/devhealth.py): de «/system resource print», sin órdenes de más
+    import json as _json
+    hl = _json.loads(db.get(Device, dev_id).health or "null")
+check(f"RouterOS {VER}: salud leída (encendido, CPU y disco)", bool(hl) and (hl.get("up") or 0) > 0
+      and hl.get("cpu") is not None and (hl.get("disk") or {}).get("total"), hl)
 
 # cambio no autorizado, hecho a mano
 print(ros("/system identity set name=CAMBIADO",
