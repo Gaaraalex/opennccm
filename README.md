@@ -3,11 +3,17 @@
 </p>
 
 <p align="center">
+  <a href="https://opennccm.com"><img src="docs/readme/boton-web.svg" height="58" alt="Sitio web: opennccm.com"></a>
+  <a href="https://comunidad.opennccm.com/foro"><img src="docs/readme/boton-foro.svg" height="58" alt="Foro de la comunidad de OpenNCCM"></a>
+  <a href="https://docs.opennccm.com"><img src="docs/readme/boton-docs.svg" height="58" alt="Documentación"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Gaaraalex/opennccm/actions/workflows/ci.yml"><img src="https://github.com/Gaaraalex/opennccm/actions/workflows/ci.yml/badge.svg" alt="Pruebas"></a>
   <a href="https://github.com/Gaaraalex/opennccm/releases"><img src="https://img.shields.io/github/v/release/Gaaraalex/opennccm?label=versi%C3%B3n&color=2563eb" alt="Versión"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0-7c3aed" alt="Licencia: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Ubuntu-22.04%20%7C%2024.04-E95420?logo=ubuntu&logoColor=white" alt="Ubuntu 22.04 y 24.04">
-  <img src="https://img.shields.io/badge/plataformas-131-16a34a" alt="131 plataformas">
+  <img src="https://img.shields.io/badge/plataformas-134-16a34a" alt="134 plataformas">
 </p>
 
 <p align="center">

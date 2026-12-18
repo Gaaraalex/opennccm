@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "💬 Preguntas y ayuda: Foro de OpenNCCM"
+    url: https://comunidad.opennccm.com/foro
+    about: "Dudas de uso, configuración o ideas: la comunidad responde en el foro."
+  - name: "🌐 Sitio web y documentación"
+    url: https://docs.opennccm.com
+    about: "Guías de instalación, plataformas y preguntas frecuentes."
