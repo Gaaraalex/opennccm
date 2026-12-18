@@ -1,5 +1,31 @@
 # Historial de versiones
 
+## 2.46.0
+Tres funciones nuevas (alta automática desde el mapa, salud de los equipos y cambio de contraseñas en masa), un perfil nuevo
+para Cambium cnPilot y una corrección en la vista de chasis.
+- [nuevo] **Alta automática desde el mapa.** Los vecinos LLDP/CDP/MNDP que todavía no están en Dispositivos se agregan con
+  un clic: en «Equipos del mapa» se marcan varios y en el mapa cada vecino tiene «Agregar automáticamente». OpenNCCM entra
+  por la IP que el vecino anunció, prueba las credenciales guardadas (la más usada primero), reconoce el tipo de equipo por
+  la plataforma anunciada (o con detección SSH si no alcanza), le pone el nombre de su prompt si no lo tenía y hace su primer
+  respaldo. Solo lee: no cambia nada en el equipo. Los que no se pueden agregar dicen por qué (no responde, ninguna
+  credencial entró, tipo no reconocido, MikroTik SwitchOS sin SSH).
+- [nuevo] **Salud de los equipos.** En cada respaldo se leen el tiempo encendido, la CPU, el disco o flash y la temperatura
+  (MikroTik, Cisco IOS/IOS-XE/NX-OS, Junos, Huawei, EXOS, FortiGate, Linux, pfSense/OPNsense, airOS, EdgeRouter, VyOS y
+  FastPath). La ficha del equipo muestra una tarjeta «Salud» con las fuentes y los ventiladores. Avisos en la campana:
+  reinicio (solo informativo si fue por un cambio de firmware), disco por encima del límite, temperatura por encima del
+  límite y una fuente o un ventilador que pasa a fallar. Los límites (90 % y 80 °C por omisión) y el interruptor están en
+  Ajustes → Notificaciones.
+- [nuevo] **Cambio de contraseñas en masa.** En Credenciales, «Cambiar en los equipos» cambia la clave del usuario en todos
+  los equipos que usan esa credencial. En cada equipo entra con la clave actual y deja la sesión abierta, pone la nueva,
+  comprueba con una conexión nueva que entra y, si no entra, vuelve a poner la anterior con la sesión que quedó abierta: el
+  equipo nunca queda sin acceso. Si cambiaron todos, la credencial queda con la clave nueva; si no, los que cambiaron pasan
+  a una credencial nueva y los demás siguen con la anterior. Botón «Generar una segura». Las claves no se escriben en
+  Auditoría ni en los avisos. MikroTik RouterOS comprobado en equipos reales; Cisco IOS/IOS-XE, Junos y Huawei soportados.
+  Hace falta poder ver credenciales y enviar configuraciones.
+- [nuevo] **Cambium cnPilot E-series:** perfil propio (respaldo con «show config», puertos con «show interface») y logo de
+  Cambium Networks en la ficha, la lista y el mapa.
+- [arreglo] **Vista de chasis:** una ranura vacía ya no se monta sobre la siguiente.
+
 ## 2.45.6
 Versión de correcciones: seguridad, firmware, tareas programadas, vulnerabilidades, asistente IA, pantallas y el comando `opennccm`.
 - [seguridad] **Base de conocimiento:** ya no muestra en claro «secret …» ni «password …» en medio de una línea (el eco del

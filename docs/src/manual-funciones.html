@@ -15,7 +15,7 @@
     <p class="sub">Qué hace cada módulo, cómo funciona por dentro y cómo usarlo paso a paso: respaldos, cambios,
     reversión, cumplimiento, firmware, ciclo de vida, análisis, informes y administración.</p>
   </div>
-  <div class="meta">Versión del software: 2.45.5<br>Para administradores y operadores de red<br>Noviembre de 2026</div>
+  <div class="meta">Versión del software: 2.46.0<br>Para administradores y operadores de red<br>Diciembre de 2026</div>
 </div>
 
 <section class="chapter">
@@ -281,6 +281,20 @@ que se cambiaron de lugar):</p>
   la mayoría sigue igual avisa «Tarjeta de control cambiada» y lo trata como la misma OLT.</li>
 </ul>
 <p>Al actualizar a la 2.45.5, los reemplazos que ya se habían detectado reparten su serie entre las copias existentes.</p>
+<h3>Salud del equipo</h3>
+<p>En cada respaldo, OpenNCCM lee también el <b>tiempo encendido</b>, la <b>CPU</b>, el <b>disco o flash</b> y la <b>temperatura</b>
+(MikroTik, Cisco IOS/IOS-XE/NX-OS, Junos, Huawei, EXOS, FortiGate, Linux, pfSense/OPNsense, airOS, EdgeRouter, VyOS y FastPath;
+en cada uno, lo que el equipo informa). La tarjeta <b>Salud</b> de la ficha lo muestra junto con el estado de las fuentes y los
+ventiladores. En la campana avisa:</p>
+<ul>
+  <li><b>Reinicio</b>: el tiempo encendido es menor que en el respaldo anterior. Si a la vez cambió el firmware, el aviso es solo
+  informativo.</li>
+  <li><b>Disco o flash</b> que pasa el límite (90 % por omisión; desde el 97 % el aviso es mayor) y <b>temperatura</b> que pasa el
+  límite (80 °C por omisión).</li>
+  <li>Una <b>fuente</b> o un <b>ventilador</b> que pasa a fallar.</li>
+</ul>
+<p>Cada aviso sale una vez, al cruzar el límite, no en cada respaldo. Los límites y el interruptor están en <b>Ajustes →
+Notificaciones → Salud de los equipos</b>.</p>
 <h3>Puertos del equipo</h3>
 <p>Entre la cabecera y las pestañas, una <b>franja de puertos</b> dibuja el frente del equipo con un icono por puerto en su orden
 físico: RJ45 para cobre y jaula SFP para fibra (vacía si no tiene módulo). En los equipos grandes van en dos filas, los impares
@@ -1396,9 +1410,20 @@ el mapa en cada respaldo: no agrega consultas a los equipos.</p>
 <h2 id="equipos-del-mapa">Equipos del mapa</h2>
 <p><b>Informes → Equipos del mapa</b> dice, de cada equipo que aparece en el mapa de la red, si <b>no está agregado</b>, si está
 <b>agregado y respaldado</b>, <b>agregado con el último respaldo fallido</b> o <b>agregado sin respaldo todavía</b>, y desde qué
-equipo y puerto se ve. No muestra IP ni MAC: para los que faltan, escriba la IP en la página y use <b>Agregar</b> (abre el alta
-del equipo con el nombre y la IP), o descargue el <b>PDF para llenar</b>, que trae un campo para escribir la IP de cada uno
-desde la PC (o imprimirlo y escribirla a mano).</p>
+equipo y puerto se ve. No muestra IP ni MAC.</p>
+<p><b>Alta automática.</b> Los que el vecino anunció con su IP dicen «Se agrega sola»: márquelos (o <b>Marcar todos los que
+tienen IP</b>), elija un grupo si quiere y pulse <b>Agregar los marcados</b>. En el mapa, el panel de un vecino nuevo tiene el
+mismo botón, <b>Agregar automáticamente</b>. Para cada uno, OpenNCCM:</p>
+<ol>
+  <li>entra por SSH a la IP que anunció (o por Telnet si el tipo lo permite y no hay SSH);</li>
+  <li>prueba las credenciales guardadas, la más usada primero (hasta cinco);</li>
+  <li>reconoce el tipo de equipo por la plataforma que anunció o, si no alcanza, por detección SSH;</li>
+  <li>lo agrega con su nombre (o el de su prompt) y hace su primer respaldo.</li>
+</ol>
+<p>Solo lee: no cambia nada en el equipo. Los que no se pueden agregar dicen por qué (no responde, ninguna credencial entró, tipo no
+reconocido, MikroTik SwitchOS sin SSH). Para los que no tienen IP conocida, escriba la IP en la página y use <b>Agregar</b> (abre
+el alta del equipo con el nombre y la IP), o descargue el <b>PDF para llenar</b>, que trae un campo para escribir la IP de cada
+uno desde la PC (o imprimirlo y escribirla a mano).</p>
 <h2 id="puertos-sin-uso">Puertos sin uso</h2>
 <p><b>Informes → Puertos sin uso</b> muestra, por switch, cuántos puertos de acceso están <b>en uso</b>, <b>sin enlace</b> hace más
 de 30, 60 o 90 días y <b>libres</b> (apagados o marcados «SIN-USO»), con los «switches casi llenos» (menos del 10&nbsp;% libre).
@@ -1455,6 +1480,21 @@ ve <b>Ver</b> junto a la credencial en la ficha del equipo (y los administradore
 aplicar políticas y restringir usuarios. La tabla muestra cuántos equipos tiene cada uno, con <b>Ver equipos</b>; se crean con el
 campo del pie. Se llega aquí también con el botón <b>Grupos</b> de la página Dispositivos, y un grupo se puede crear al editar un equipo. Para asignar
 un equipo a un grupo: ábralo y pulse <b>asignar grupo</b> (o <b>Editar</b>). Al eliminar un grupo, sus equipos quedan sin grupo.</p>
+<h3>Cambiar la contraseña en todos los equipos de una credencial</h3>
+<p>En <b>Credenciales</b>, <b>Cambiar en los equipos</b> cambia la clave del usuario de esa credencial en todos los equipos que la
+usan. La página lista los equipos y si su tipo está soportado (MikroTik RouterOS, comprobado en equipos reales; Cisco IOS/IOS-XE,
+Junos y Huawei). Escriba la clave nueva dos veces o use <b>Generar una segura</b>, marque la confirmación y pulse <b>Cambiar</b>.
+En cada equipo:</p>
+<ol>
+  <li>entra con la clave actual y deja esa sesión abierta;</li>
+  <li>pone la clave nueva al usuario y la guarda en el equipo;</li>
+  <li>abre una conexión nueva con la clave nueva para comprobar que entra;</li>
+  <li>si no entra, vuelve a poner la anterior con la sesión que quedó abierta: el equipo nunca queda sin acceso.</li>
+</ol>
+<p>Si cambiaron todos, la credencial queda con la clave nueva. Si no, los que cambiaron pasan a una credencial nueva
+(«nombre · fecha») con la clave nueva y los demás siguen en esta con la anterior. Los equipos desactivados o de un tipo no
+soportado no se tocan. Hace falta poder ver credenciales y enviar configuraciones; queda en Auditoría y en la campana, sin las
+claves.</p>
 <div class="two">
 <figure><img src="img/25-credenciales.png"><figcaption>Credenciales con su estado.</figcaption></figure>
 <figure><img src="img/25b-grupos.png"><figcaption>Grupos de dispositivos.</figcaption></figure>
