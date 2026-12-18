@@ -254,7 +254,7 @@ EVENT_CATEGORIES = [
     N_("Vulnerabilidad de firmware"), N_("Imagen .fxi sin crear"), N_("Respaldo al volver a responder"),
     N_("Archivos .backup/.rsc sin crear"), N_("Copias protegidas (firmware)"),
     N_("Equipo reemplazado"), N_("Tarjeta de control cambiada"), N_("Reversión automática en pausa"),
-    N_("Tarea programada sin aplicar"),
+    N_("Tarea programada sin aplicar"), N_("Alta desde el mapa"), N_("Salud del equipo"), N_("Cambio de contraseñas"),
 ]
 
 

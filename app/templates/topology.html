@@ -178,7 +178,7 @@
   const NODES = {{ nodes|tojson }}, LINKS = {{ links|tojson }}, ADMIN = {{ (user.role == 'admin')|tojson }}, FEED = {{ nb_feed|tojson }};
   const NL = {{ {'new': _('NUEVO'), 'lost': _('PERDIDO · {0}'), 'feed': _('Cambios de vecinos · últimas 24 h'), 'k_new': _('Nuevo'), 'k_lost': _('Perdido'),
                  'k_back': _('Volvió'), 'at': _('en {0} {1} · {2}'), 'after': _('tras {0}'), 'none': _('Sin cambios de vecinos en las últimas 24 h.')}|tojson }};
-  const L = {{ {'falls': _('¿Qué se cae?'), 'falls_x': _('Quitar el análisis'), 'open': _('Abrir el equipo'), 'add': _('Agregar a OpenNCCM'), 'notin': _('No está en OpenNCCM'), 'notin_a': _('no está en OpenNCCM'),
+  const L = {{ {'falls': _('¿Qué se cae?'), 'falls_x': _('Quitar el análisis'), 'open': _('Abrir el equipo'), 'add': _('Agregar a OpenNCCM'), 'auto': _('Agregar automáticamente'), 'add_hand': _('Agregar a mano'), 'auto_d': _('Prueba las credenciales guardadas, reconoce el equipo y hace su primer respaldo. Solo lee.'), 'notin': _('No está en OpenNCCM'), 'notin_a': _('no está en OpenNCCM'),
                 'links': _('Enlaces'), 'close': _('Cerrar'), 'how': _('Cómo se reconoció'),
                 'st': {'ok': _('Respaldo correcto'), 'error': _('Último respaldo con error'), 'pending': _('Sin respaldo todavía'),
                        'new': _('No está en OpenNCCM')},
@@ -612,7 +612,10 @@
       const me = e.a === n.id, o = byId[me ? e.b : e.a];
       return `<div class="topo-lk"><span class="mono sm">${esc(me ? e.pa : e.pb) || '—'}</span><span class="muted" aria-hidden="true">→</span><span class="o">${esc(o.label)}</span><span class="mono sm muted">${esc(me ? e.pb : e.pa) || ''}</span></div>`;
     }).join('') + '</div>';
-    if (n.kind === 'new') h += ADMIN ? `<a class="btn pri" style="justify-content:center" href="/devices/new?name=${encodeURIComponent(n.name || '')}&host=${encodeURIComponent(n.ip || '')}" data-sheet data-title="${esc(L.add)}">${esc(L.add)}</a>` : '';
+    if (n.kind === 'new') h += ADMIN ? (n.ip ? `<form method="post" action="/devices/autoadd" class="stack" style="gap:4px"><input type="hidden" name="host" value="${esc(n.ip)}"><input type="hidden" name="name" value="${esc(n.name || '')}">`
+      + `<input type="hidden" name="platform" value="${esc(n.platform || '')}"><input type="hidden" name="fam" value="${esc(n.fam || '')}"><button class="btn pri" style="justify-content:center">${esc(L.auto)}</button>`
+      + `<span class="muted sm">${esc(L.auto_d)}</span></form>` : '')
+      + `<a class="btn${n.ip ? '' : ' pri'}" style="justify-content:center" href="/devices/new?name=${encodeURIComponent(n.name || '')}&host=${encodeURIComponent(n.ip || '')}" data-sheet data-title="${esc(L.add)}">${esc(n.ip ? L.add_hand : L.add)}</a>` : '';
     else h += `<a class="btn pri" style="justify-content:center" href="${esc(n.href)}">${esc(L.open)}</a>`
       + `<button type="button" class="btn" style="justify-content:center" data-falls>${esc(L.falls)}</button><div class="topo-imp" data-imp hidden></div>`;
     if (ADMIN && PREF.mode === 'sites' && LAY && LAY.site) {

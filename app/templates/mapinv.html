@@ -10,13 +10,26 @@
   {% for k in ['new', 'fail', 'never', 'ok'] %}<section class="card c3 mi-n"><span class="tag {{ CLS[k] }}">{{ label(k) }}</span><b>{{ m.n[k] }}</b></section>{% endfor %}
 </div>
 {% set new = m.rows|selectattr('state', 'eq', 'new')|list %}
-<section class="card">
+<section class="card" id="alta">
   <h2>{{ _f('No están agregados ({0})', new|length) }}</h2>
+  <div id="aa-job" hidden></div>
   {% if new %}
+  {% if can(user, 'devices') %}
+  <p class="muted sm">{{ _('Marque los equipos y use «Agregar los marcados»: OpenNCCM entra a cada uno por la IP que anunció en el mapa, prueba las credenciales guardadas, reconoce qué equipo es y hace su primer respaldo. Solo lee: no cambia nada en el equipo. Los que no tienen IP conocida se agregan a mano escribiendo la IP.') }}</p>
+  <form method="post" action="/devices/autoadd" id="aa-form">
+  <div class="row" style="gap:10px;margin:10px 0;flex-wrap:wrap;align-items:center">
+    <label class="row nowrap sm" style="gap:6px"><input type="checkbox" id="aa-all"> {{ _('Marcar todos los que tienen IP') }}</label>
+    <label class="input" style="max-width:240px"><select name="group_id" aria-label="{{ _('Grupo para los nuevos') }}"><option value="">{{ _('Sin grupo') }}</option>{% for gid, gname in groups %}<option value="{{ gid }}">{{ gname }}</option>{% endfor %}</select></label>
+    <button class="btn pri s" id="aa-go" disabled>{{ icon('plus', 's') }}{{ _('Agregar los marcados') }} (<span id="aa-n">0</span>)</button>
+  </div>
+  </form>
+  {% else %}
   <p class="muted sm">{{ _('Escriba la IP de cada uno y use «Agregar»: se abre el alta del equipo con el nombre y la IP. En el PDF cada uno trae un campo para escribir la IP desde la PC.') }}</p>
-  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>{{ _('Equipo') }}</th><th>{{ _('Modelo o plataforma') }}</th><th>{{ _('Visto desde') }}</th><th>{{ _('IP para agregarlo') }}</th></tr></thead><tbody>
-  {% for r in new %}<tr><td><b>{{ r.name }}</b></td><td class="muted">{{ r.platform or '—' }}</td><td class="sm">{{ r.seen|join(', ') }}</td>
-    <td>{% if can(user, 'devices') %}<form class="row nowrap" method="get" action="/devices/new" style="gap:6px"><input type="hidden" name="name" value="{{ r.name if not r.name.startswith(_('Sin nombre')) else '' }}">
+  {% endif %}
+  <div class="tbl-wrap"><table class="tbl"><thead><tr>{% if can(user, 'devices') %}<th style="width:36px"><span class="sr-only">{{ _('Marcar') }}</span></th>{% endif %}<th>{{ _('Equipo') }}</th><th>{{ _('Modelo o plataforma') }}</th><th>{{ _('Visto desde') }}</th><th>{{ _('IP para agregarlo') }}</th></tr></thead><tbody>
+  {% for r in new %}<tr>{% if can(user, 'devices') %}<td>{% if can_ssh(r) %}<input type="checkbox" class="aa-ck" form="aa-form" name="tok" value="{{ r.tok }}" aria-label="{{ _f('Marcar {0}', r.name) }}">{% endif %}</td>{% endif %}
+    <td><b>{{ r.name }}</b></td><td class="muted">{{ r.platform or '—' }}</td><td class="sm">{{ r.seen|join(', ') }}</td>
+    <td>{% if can(user, 'devices') %}{% if r.ip %}<span class="sm muted">{{ _('Se conoce: se agrega sola') if can_ssh(r) else _('Agregar a mano') }}</span> · {% endif %}<form class="row nowrap" method="get" action="/devices/new" style="gap:6px;display:inline-flex"><input type="hidden" name="name" value="{{ r.name if not r.name.startswith(_('Sin nombre')) else '' }}">
       <label class="input" style="width:150px"><input name="host" placeholder="{{ _('IP') }}" inputmode="decimal" aria-label="{{ _f('IP de {0}', r.name) }}" required></label>
       <button class="btn s">{{ icon('plus', 's') }}{{ _('Agregar') }}</button></form>{% else %}<span class="muted sm">{{ _('Un administrador puede agregarlo.') }}</span>{% endif %}</td></tr>{% endfor %}
   </tbody></table></div>
@@ -30,5 +43,35 @@
     <td><span class="tag {{ CLS[r.state] }}">{{ label(r.state) }}</span></td><td class="sm" title="{{ r.at|dt if r.at else '' }}">{{ r.at|ago if r.at else '—' }}</td></tr>{% endfor %}
   </tbody></table></div>
 </section>
+{% if can(user, 'devices') %}
+<script>
+(function () {
+  const L = {{ {'q': _('En cola'), 'run': _('Probando…'), 'ok': _('Agregado'), 'warn': _('Agregado, respaldo con error'), 'skip': _('Ya estaba'), 'err': _('No se agregó'),
+               'title': _('Alta automática'), 'running': _('Agregando equipos…'), 'done': _('Terminó'), 'close': _('Cerrar'), 'open': _('Abrir ficha')}|tojson }};
+  const box = document.getElementById('aa-job'), cks = [...document.querySelectorAll('.aa-ck')], all = document.getElementById('aa-all');
+  const go = document.getElementById('aa-go'), n = document.getElementById('aa-n');
+  const upd = () => { const k = cks.filter(c => c.checked).length; if (n) n.textContent = k; if (go) go.disabled = !k; };
+  cks.forEach(c => c.addEventListener('change', upd));
+  if (all) all.addEventListener('change', () => { cks.forEach(c => c.checked = all.checked); upd(); });
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const CLS = {q: '', run: 'warn', ok: 'ok', warn: 'major', skip: '', err: 'crit'};
+  async function poll() {
+    let j;
+    try { j = (await (await fetch('/devices/autoadd/job', {headers: {'Accept': 'application/json'}})).json()).job; } catch (e) { return setTimeout(poll, 4000); }
+    if (!j) { box.hidden = true; return; }
+    box.hidden = false;
+    const c = j.n, tot = j.rows.length, fin = tot - c.q - c.run;
+    box.innerHTML = `<div class="banner ${j.done ? (c.err ? 'warn' : 'ok') : 'info'}" style="margin-bottom:12px"><span class="grow"><b>${esc(L.title)}:</b> ${esc(j.done ? L.done : L.running)} · ${fin}/${tot}
+      · ${esc(L.ok)} ${c.ok + c.warn} · ${esc(L.err)} ${c.err}${c.skip ? ' · ' + esc(L.skip) + ' ' + c.skip : ''}</span>
+      ${j.done ? `<form method="post" action="/devices/autoadd/close"><button class="btn s">${esc(L.close)}</button></form>` : ''}</div>
+      <div class="tbl-wrap"><table class="tbl"><tbody>${j.rows.map(r => `<tr><td><b>${r.id ? `<a href="/devices/${r.id}">${esc(r.name)}</a>` : esc(r.name)}</b>${r.prof ? `<div class="sm muted">${esc(r.prof)}</div>` : ''}</td>
+      <td><span class="tag ${CLS[r.st] || ''}">${esc(L[r.st] || r.st)}</span></td><td class="sm">${esc(r.step || r.why || '')}</td></tr>`).join('')}</tbody></table></div>`;
+    if (!j.done) setTimeout(poll, 2000);
+  }
+  poll();
+  upd();
+})();
+</script>
+{% endif %}
 <style>.mi-n{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.mi-n b{font:700 28px/1 var(--f-sans)}.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.major{background:var(--major-soft);color:var(--major)}.tag.warn{background:var(--warn-soft);color:var(--warn)}</style>
 {% endblock %}
