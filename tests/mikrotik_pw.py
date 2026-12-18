@@ -94,8 +94,12 @@ if PORT2:
     creds = [c for c in autoadd.credentials()]
     creds.sort(key=lambda c: c["name"] != "otra")  # la mala primero
     r = autoadd.find_access("127.0.0.1", "MikroTik RouterOS", "mikrotik", creds=creds, port=PORT2)
-    check(f"RouterOS {VER}: alta automática reconoce el CHR y entra con la credencial buena",
-          r.get("ok") and r["key"] == "mikrotik_routeros" and r["cred_id"] == cid, r)
+    with SessionLocal() as db:
+        used = db.get(Credential, r["cred_id"]) if r.get("cred_id") else None
+        used_pw = decrypt(used.password_enc) if used else None
+    # la credencial elegida es la primera que entró (en RouterOS 6 el segundo CHR puede aceptar más de una)
+    check(f"RouterOS {VER}: alta automática reconoce el CHR y la credencial elegida entra de verdad",
+          r.get("ok") and r["key"] == "mikrotik_routeros" and used_pw is not None and logs_in(used_pw, PORT2), r)
     r = autoadd.find_access("127.0.0.1", "", "other", creds=creds, port=PORT2)
     check(f"RouterOS {VER}: sin plataforma, la detección no confunde el equipo", r.get("ok") is False or r.get("key") == "mikrotik_routeros", r)
 
