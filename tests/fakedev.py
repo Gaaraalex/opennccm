@@ -348,7 +348,7 @@ def handle(line, mode, ctx):
     if not line.startswith(" ") and mode[0] == "sub" and not s.startswith("no "):
         mode[0], ctx[0] = "config", None
     m = re.match(r"username (\S+)(?: privilege (\d+))? (secret|password) (?:0 )?(\S+)$", s)
-    if m and mode[0] == "config":
+    if m and mode[0] == "config" and any(l.startswith(f"username {m.group(1)} ") for l in RUNNING):  # usuario que ya existe
         name = m.group(1)
         if not PW_IGNORE:
             PASSWORDS[name] = m.group(4)

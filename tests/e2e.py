@@ -90,9 +90,12 @@ for _ in range(30):
     if "b-done" in t or "b-failed" in t or "b-partial" in t:
         break
 check("cambio ejecutado (done)", 'badge b-done' in t, re.findall(r'badge b-(\w+)', t)[:3])
-time.sleep(4)
-html = get("/devices/1").text
-vers = tl_ids(html)
+for _ in range(30):  # el respaldo de después del cambio corre aparte (y lee también la salud del equipo)
+    time.sleep(1)
+    html = get("/devices/1").text
+    vers = tl_ids(html)
+    if len(vers) >= 3:
+        break
 check("nueva versión tras el cambio", len(vers) >= 3, vers)
 run = get("/search?q=vlan+20").text
 check("búsqueda encuentra 'vlan 20'", "en 1 equipo" in run)
@@ -116,9 +119,12 @@ for _ in range(30):
     if "b-done" in t or "b-failed" in t:
         break
 check("reversión ejecutada", "badge b-done" in t, re.findall(r"<pre[^>]*>([\s\S]*?)</pre>", t)[-1:])
-time.sleep(4)
-check("vlan 20 ya no está", "0 equipos" in get("/search?q=vlan+20").text or
-      "coincidencias" not in get("/search?q=vlan+20").text)
+for _ in range(30):  # el respaldo de después de la reversión corre aparte
+    time.sleep(1)
+    q = get("/search?q=vlan+20").text
+    if "0 equipos" in q or "coincidencias" not in q:
+        break
+check("vlan 20 ya no está", "0 equipos" in q or "coincidencias" not in q)
 
 # comando rechazado por el equipo -> failed
 bad_cfg = post("/configlets/new", {"name": "Malo", "kind": "config", "body": "bogus command"})
